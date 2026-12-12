@@ -63,4 +63,39 @@ def obter_dados(arquivo_upload=None) -> pd.DataFrame | None:
     
 ## Caso ainda não tenha upado nada nesta sessão
 #  return None
-    
+
+
+# Renderiza a sidebar padrão: nome do usuário + importação do arquivo logo abaixo
+def renderizar_sidebar() -> None:
+    """Exibe na sidebar o campo de nome (salvo na sessão) e o importador do telco.csv."""
+    inicializar_sessao()
+
+    with st.sidebar:
+        # --- Identificação do usuário ---
+        st.header("Identificação")
+        st.text_input(
+            "Digite seu nome:",
+            key="nome_usuario",  # Salva automaticamente em st.session_state["nome_usuario"]
+            placeholder="Ex.: Gustavo Viana",
+        )
+
+        st.divider(gap= "xxsmall")  ## Linha separadora visual na barra lateral
+
+        # --- Importação do arquivo logo abaixo do nome ---
+        st.header("Importar Base")
+        arquivo_enviado = st.file_uploader(
+            "Importar telco.csv",
+            type=["csv"],
+            help="Selecione o arquivo telco.csv para carregar na sessão.",
+        )
+
+        # BLOCO LOCAL: apenas informa o status do arquivo local
+        if CAMINHO_CSV.exists():
+            st.caption("Modo atual: usando `telco.csv` local.")
+
+        # BLOCO UPLOAD: quando ativar o upload no obter_dados(),
+        # descomente as linhas abaixo para processar o arquivo upado na sidebar:
+        # if arquivo_enviado is not None:
+        #     df = obter_dados(arquivo_enviado)
+        #     if df is not None:
+        #         st.success(f"Carregado: {len(df)} linhas.")

@@ -1,27 +1,18 @@
-# 1. Importa o Streamlit e as funções criadas em utils/dados.py
+#   Importa o Streamlit e as funções criadas em utils/dados.py
 import streamlit as st
-from utils.dados import inicializar_sessao, obter_dados
+from utils.dados import obter_dados, renderizar_sidebar
 
-# 2. Configura o título da aba do navegador e o layout da página
+# Configura o título da aba do navegador e o layout da página
 st.set_page_config(
     page_title="DataMelos | Análise de Churn",
     # page_icon="",     #Criar um icone para a aba
     layout="wide",
 )
 
-# 3. Garante que 'nome_usuario' e 'df_telco' existam no st.session_state
-inicializar_sessao()
+# Renderiza a sidebar (nome na sessão + área de importação logo abaixo)
+renderizar_sidebar()
 
-# 4. Campo na sidebar para o usuário digitar seu nome e salvar automaticamente na sessão
-with st.sidebar:
-    st.header("Identificação")
-    st.text_input(
-        "Digite seu nome:",
-        key="nome_usuario",
-        placeholder="Ex.: Gustavo Viana",  # Nome ex. da caixa de texto
-    )
-
-# 5. Conteúdo da Página Inicial (sem saudação no topo, conforme diretriz do projeto)
+# Conteúdo da Página Inicial (sem saudação no topo, conforme diretriz do projeto)
 st.title("DataMelos — Inteligência e Visualização de Dados")
 st.subheader("Relatório de Cancelamento de Clientes (Churn) e Performance da Base")
 
@@ -34,7 +25,7 @@ st.markdown(
     """
 )
 
-# 6. Carrega os dados via obter_dados() (respeitando o bloco ativo em utils/dados.py)
+# Carrega os dados via obter_dados() (respeitando o bloco ativo em utils/dados.py)
 try:
     df = obter_dados()
     if df is not None:
