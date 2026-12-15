@@ -11,15 +11,15 @@ CAMINHO_CSV = PASTA_PROJETO / "telco.csv"
 
 # Garante que nome e o arquivo estejam preenchidos
 def inicializar_sessao() -> None:
-    if "nome_usuario" not in st.session_state:
-        st.session_state["nome_usuario"] = ""
+    if "nome_salvo" not in st.session_state:
+        st.session_state["nome_salvo"] = ""
     if "df_telco" not in st.session_state:
         st.session_state["df_telco"] = None
 
 # Cria a Saudação
 def exibir_saudacao() -> None:
     """Exibe saudação com o nome salvo na sessão"""
-    nome = st.session_state.get("nome_usuario", "").strip()
+    nome = st.session_state.get("nome_salvo", "").strip()
     if nome:
         st.markdown(f"### Olá, **{nome}**! Seja bem-vindo(a) à **DataMelos**.")
     else:
@@ -65,6 +65,11 @@ def obter_dados(arquivo_upload=None) -> pd.DataFrame | None:
 #  return None
 
 
+def _salvar_nome_digitado() -> None:
+    """Copia o valor do campo de texto para a chave persistente da sessão."""
+    st.session_state["nome_salvo"] = st.session_state.get("campo_nome_usuario", "")
+
+
 # Renderiza a sidebar padrão: nome do usuário + importação do arquivo logo abaixo
 def renderizar_sidebar() -> None:
     """Exibe na sidebar o campo de nome (salvo na sessão) e o importador do telco.csv."""
@@ -73,11 +78,14 @@ def renderizar_sidebar() -> None:
     with st.sidebar:
         # --- Identificação do usuário ---
         st.header("Identificação")
-        st.text_input(
+        nome_atual = st.text_input(
             "Digite seu nome:",
-            key="nome_usuario",  # Salva automaticamente em st.session_state["nome_usuario"]
+            value=st.session_state["nome_salvo"],
+            key="campo_nome_usuario",
+            on_change=_salvar_nome_digitado,
             placeholder="Ex.: Gustavo Viana",
         )
+        st.session_state["nome_salvo"] = nome_atual
 
         st.divider(gap= "xxsmall")  ## Linha separadora visual na barra lateral
 
