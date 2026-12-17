@@ -1,6 +1,6 @@
 #   Importa o Streamlit e as funções criadas em utils/dados.py
 import streamlit as st
-from utils.dados import obter_dados, renderizar_sidebar
+from utils.dados import renderizar_sidebar
 
 # Configura o título da aba do navegador e o layout da página
 st.set_page_config(
@@ -12,32 +12,16 @@ st.set_page_config(
 # Renderiza a sidebar (nome na sessão + área de importação logo abaixo)
 renderizar_sidebar()
 
-# Conteúdo da Página Inicial (sem saudação no topo, conforme diretriz do projeto)
-st.title("DataMelos — Inteligência e Visualização de Dados")
-st.subheader("Relatório de Cancelamento de Clientes (Churn) e Performance da Base")
+# Define as páginas e os títulos exibidos na barra lateral
+pg_bem_vindo = st.Page("inicio.py", title="Bem-Vindo", default=True)
+pg_tabelas = st.Page("pages/01_tabelas.py", title="Tabelas")
+pg_graficos = st.Page("pages/02_graficos.py", title="Gráficos")
+pg_relatorio = st.Page("pages/03_relatorio.py", title="Relatório Executivo")
 
-st.markdown(
-    """
-    A **DataMelos** é uma iniciativa de análise e visualização de dados focada em transformar
-    bases operacionais em decisões claras. Neste portal, você pode explorar o comportamento
-    dos clientes, entender os principais fatores ligados ao **churn** (cancelamento) e acompanhar
-    indicadores relevantes para o negócio.
-    """
+# Configura e executa a navegação entre as páginas
+navegacao = st.navigation(
+    {
+        "Navegação": [pg_bem_vindo, pg_tabelas, pg_graficos, pg_relatorio]
+    }
 )
-
-# Carrega os dados via obter_dados() (respeitando o bloco ativo em utils/dados.py)
-try:
-    df = obter_dados()
-    if df is not None:
-        st.success(
-            f"Base `telco.csv` carregada com sucesso! Total de registros: **{len(df)}** | Colunas: **{len(df.columns)}**."
-        )
-    else:
-        st.warning(
-            "Nenhuma base carregada no momento. Acesse a página de carregamento na barra lateral "
-            "ou verifique o arquivo `telco.csv`."
-        )
-except FileNotFoundError:
-    st.error("Não encontrei o arquivo `telco.csv` na pasta raiz do projeto. Verifique o nome e o caminho.")
-except Exception as erro:
-    st.error(f"Ocorreu um erro ao ler o `telco.csv`: {erro}")
+navegacao.run()

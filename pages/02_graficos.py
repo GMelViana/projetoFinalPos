@@ -226,3 +226,88 @@ if "Tenure in Months" in df_base.columns and "Churn Label" in df_base.columns:
     st.pyplot(fig_box, use_container_width=True)
 else:
     st.info("Colunas `Tenure in Months` ou `Churn Label` não encontradas para este gráfico.")
+
+# ------------------------------------------------------------------------------
+# GRÁFICO 5: Top Motivos Específicos de Cancelamento (Plotly)
+# ------------------------------------------------------------------------------
+st.subheader("5. Top 10 Motivos Específicos de Cancelamento")
+
+if "Churn Reason" in df_base.columns and "Churn Value" in df_base.columns:
+    df_top_motivos = (
+        df_base[df_base["Churn Value"] == 1]["Churn Reason"]
+        .dropna()
+        .value_counts()
+        .head(10)
+        .reset_index()
+    )
+    df_top_motivos.columns = ["Churn Reason", "Cancelamentos"]
+    # Ordena de forma crescente para o maior ficar no topo do gráfico horizontal
+    df_top_motivos = df_top_motivos.sort_values("Cancelamentos", ascending=True)
+
+    fig_top_motivos = px.bar(
+        df_top_motivos,
+        x="Cancelamentos",
+        y="Churn Reason",
+        orientation="h",
+        text="Cancelamentos",
+        title="Top 10 Motivos de Cancelamento (Churn Reason)",
+    )
+    fig_top_motivos.update_traces(textposition="outside")
+    fig_top_motivos.update_layout(
+        xaxis_title="Quantidade de Cancelamentos",
+        yaxis_title="Motivo Específico",
+        height=450,
+    )
+    st.plotly_chart(fig_top_motivos, use_container_width=True)
+else:
+    st.info("Colunas `Churn Reason` ou `Churn Value` não encontradas para este gráfico.")
+
+# # ------------------------------------------------------------------------------
+# GRÁFICO 6: Principais Motivos de Cancelamento por Tipo de Contrato (Plotly)
+# ------------------------------------------------------------------------------
+st.subheader("6. Principais Motivos de Cancelamento por Tipo de Contrato")
+
+if (
+    "Churn Reason" in df_base.columns
+    and "Contract" in df_base.columns
+    and "Churn Value" in df_base.columns
+):
+    # Filtra cancelamentos e exclui 'Don't know' para focar em motivos identificados
+    df_cancelados = df_base[df_base["Churn Value"] == 1].dropna(subset=["Churn Reason", "Contract"]).copy()
+    df_cancelados = df_cancelados[
+        ~df_cancelados["Churn Reason"].astype(str).str.strip().str.lower().isin(["don't know", "não informado"])
+    ]
+
+    # Seleciona os 5 motivos mais frequentes já ordenados do maior para o menor
+    top5_motivos = df_cancelados["Churn Reason"].value_counts().head(5).index.tolist()
+
+    df_motivo_contrato = (
+        df_cancelados[df_cancelados["Churn Reason"].isin(top5_motivos)]
+        .groupby(["Churn Reason", "Contract"])
+        .size()
+        .reset_index(name="Cancelamentos")
+    )
+
+    # Inverte a lista para que o maior motivo apareça no topo do eixo horizontal
+    ##ordem_topo_para_base = list(reversed(top5_motivos))       ##deveria inverte, mas deixa crescente e não decrescente
+
+    fig_motivo_contrato = px.bar(
+        df_motivo_contrato,
+        x="Cancelamentos",
+        y="Churn Reason",
+        color="Contract",
+        barmode="group",
+        orientation="h",
+        ##category_orders={"Churn Reason": ordem_topo_para_base},
+        category_orders={"Churn Reason": top5_motivos},     ## Categoriza de forma decrescente.
+        title="Top 5 Motivos de Cancelamento por Tipo de Contrato",
+    )
+    fig_motivo_contrato.update_layout(
+        xaxis_title="Quantidade de Cancelamentos",
+        yaxis_title="Motivo Específico",
+        legend_title="Tipo de Contrato",
+        height=460,
+    )
+    st.plotly_chart(fig_motivo_contrato, use_container_width=True)
+else:
+    st.info("Colunas `Churn Reason`, `Contract` ou `Churn Value` não encontradas para este gráfico.")
