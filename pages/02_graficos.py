@@ -12,14 +12,14 @@ st.set_page_config(
 )
 
 # 3. Renderiza a barra lateral (nome na sessão + importação do arquivo)
-renderizar_sidebar()
+##renderizar_sidebar()
 
 # 4. Saudação no topo da página secundária
 exibir_saudacao()
 
 # 5. Título e introdução da página
-st.title("Gráficos — Análise de Churn e Comportamento")
-st.markdown("Visualizações geradas a partir da base carregada (`telco.csv`).")
+st.title("Análise de Churn e Comportamento")
+st.markdown("Visualizações geradas a partir da base carregada (telco.csv).")
 
 # 6. Obtém a base de dados (local ou da sessão)
 df = obter_dados()
@@ -309,5 +309,52 @@ if (
         height=460,
     )
     st.plotly_chart(fig_motivo_contrato, use_container_width=True)
+else:
+    st.info("Colunas `Churn Reason`, `Contract` ou `Churn Value` não encontradas para este gráfico.")
+
+
+# ------------------------------------------------------------------------------
+# GRÁFICO 7: Motivo "Don't know" por Tipo de Contrato em Barras Verticais (Plotly)
+# ------------------------------------------------------------------------------
+##st.subheader("7. Cancelamentos por Motivo 'Don't know' por Tipo de Contrato")
+
+if (
+    "Churn Reason" in df_base.columns
+    and "Contract" in df_base.columns
+    and "Churn Value" in df_base.columns
+):
+    # Filtra apenas clientes que cancelaram e cujo motivo é 'Don't know'
+    df_dk = df_base[
+        (df_base["Churn Value"] == 1)
+        & (df_base["Churn Reason"].astype(str).str.strip().str.lower() == "don't know")
+    ].dropna(subset=["Contract"])
+
+    # Ordena do maior para o menor da esquerda para a direita nas barras verticais
+    df_dk_contrato = (
+        df_dk.groupby("Contract")
+        .size()
+        .reset_index(name="Cancelamentos")
+        .sort_values("Cancelamentos", ascending=False)
+    )
+
+    ordem_contratos = df_dk_contrato["Contract"].tolist()
+
+    fig_dk_contrato = px.bar(
+        df_dk_contrato,
+        x="Contract",
+        y="Cancelamentos",
+        color="Contract",
+        text="Cancelamentos",
+        category_orders={"Contract": ordem_contratos},
+        title="Cancelamentos com Motivo 'Don't know' por Tipo de Contrato",
+    )
+    fig_dk_contrato.update_traces(textposition="outside")
+    fig_dk_contrato.update_layout(
+        xaxis_title="Tipo de Contrato",
+        yaxis_title="Quantidade de Cancelamentos",
+        legend_title="Tipo de Contrato",
+        height=400,
+    )
+    st.plotly_chart(fig_dk_contrato, use_container_width=True)
 else:
     st.info("Colunas `Churn Reason`, `Contract` ou `Churn Value` não encontradas para este gráfico.")

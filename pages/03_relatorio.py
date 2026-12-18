@@ -11,7 +11,7 @@ st.set_page_config(
 )
 
 # 3. Renderiza a barra lateral (nome na sessão + importação do arquivo)
-renderizar_sidebar()
+##renderizar_sidebar()
 
 # 4. Saudação no topo da página secundária
 exibir_saudacao()
@@ -20,7 +20,7 @@ exibir_saudacao()
 st.title("Resumo e Recomendações")
 st.markdown(
     "Síntese dos principais indicadores de cancelamento (**Churn**) extraídos da base carregada, "
-    "com diagnóstico de negócio e exportação em arquivo texto (`.txt`)."
+    "com diagnóstico de negócio e exportação em arquivo texto (.txt)."
 )
 
 # 6. Obtém a base de dados (local ou da sessão)
@@ -58,6 +58,7 @@ df_retidos = df_base[df_base["Churn Value"] == 0].copy()
 total_cancelados = len(df_cancelados)
 total_retidos = len(df_retidos)
 taxa_churn_geral = (total_cancelados / total_clientes * 100) if total_clientes > 0 else 0.0
+taxa_retencao_geral = (100 - taxa_churn_geral) if total_clientes > 0 else 0.0
 
 # Médias comparativas (com verificação defensiva de colunas)
 tempo_cancelados = (
@@ -127,6 +128,38 @@ if "Contract" in df_base.columns:
             f"{int(row['Total'])} clientes ({row['Taxa']:.2f}%)"
         )
 
+# Cálculos específicos para o motivo 'Don't know' por contrato
+qtd_dk = 0
+pct_dk_sobre_churn = 0.0
+pct_dk_sobre_base = 0.0
+contrato_dk_lider = "Não informado"
+qtd_dk_lider = 0
+pct_dk_contrato = 0.0
+resumo_dk_contratos_texto = []
+
+if "Churn Reason" in df_cancelados.columns:
+    df_dk = df_cancelados[
+        df_cancelados["Churn Reason"].astype(str).str.strip().str.lower() == "don't know"
+    ].copy()
+    qtd_dk = len(df_dk)
+    pct_dk_sobre_churn = (qtd_dk / total_cancelados * 100) if total_cancelados > 0 else 0.0
+    pct_dk_sobre_base = (qtd_dk / total_clientes * 100) if total_clientes > 0 else 0.0
+
+    if "Contract" in df_dk.columns and not df_dk["Contract"].dropna().empty:
+        contagem_dk_cont = df_dk["Contract"].dropna().value_counts()
+        contrato_dk_lider = str(contagem_dk_cont.index[0])
+        qtd_dk_lider = int(contagem_dk_cont.iloc[0])
+        pct_dk_contrato = (qtd_dk_lider / qtd_dk * 100) if qtd_dk > 0 else 0.0
+
+        for contrato, qtd in contagem_dk_cont.items():
+            pct_item = (int(qtd) / qtd_dk * 100) if qtd_dk > 0 else 0.0
+            resumo_dk_contratos_texto.append(
+                f"- {contrato}: {int(qtd)} cancelamentos ({pct_item:.2f}% dos casos 'Don't know')"
+            )
+
+analista_exibicao = "DATAMELOS.co"
+data_geracao = datetime.now().strftime("%d/%m/%Y %H:%M")
+
 # ------------------------------------------------------------------------------
 # BLOCO 1: Cartões de Indicadores (KPIs)
 # ------------------------------------------------------------------------------
@@ -138,56 +171,101 @@ col2.metric("Cancelamentos (Churn)", f"{total_cancelados:,}".replace(",", "."))
 col3.metric("Taxa Geral de Churn", f"{taxa_churn_geral:.2f}%")
 col4.metric("Contrato Mais Crítico", contrato_critico, f"{taxa_contrato_critico:.2f}% de churn")
 
+st.caption(f"Analista responsável: **{analista_exibicao}** | Data/Hora de geração: **{data_geracao}**")
+
 st.divider()
 
 # ------------------------------------------------------------------------------
-# BLOCO 2: Diagnóstico Analítico
+# BLOCO 2: Diagnóstico Analítico Completo
 # ------------------------------------------------------------------------------
-st.subheader("2. Diagnóstico dos Principais Achados")
+st.subheader("2. Resumo Geral e Cancelamento por Tipo de Contrato")
 
 st.markdown(
     f"""
-* **Taxa de Evasão Geral:** De **{total_clientes}** clientes analisados, **{total_cancelados}** cancelaram o serviço (**{taxa_churn_geral:.2f}%**) e **{total_retidos}** permaneceram ativos (**{100 - taxa_churn_geral:.2f}%**).
-* **Concentração por Tipo de Contrato:** O modelo **{contrato_critico}** concentra o maior risco de evasão, registrando **{taxa_contrato_critico:.2f}%** de cancelamento.
-* **Principal Categoria de Saída:** **{top_categoria}** lidera as perdas com **{qtd_top_categoria}** registros, tendo como motivo específico mais frequente **{top_motivo}** (**{qtd_top_motivo}** ocorrências).
+- **Total de clientes analisados:** **{total_clientes}**
+- **Clientes retidos (No):** **{total_retidos}** (**{taxa_retencao_geral:.2f}%**)
+- **Clientes que cancelaram (Yes):** **{total_cancelados}** (**{taxa_churn_geral:.2f}%**)
 """
 )
 
+if resumo_contratos_texto:
+    st.markdown("**Cancelamento por tipo de contrato:**")
+    st.markdown("\n".join(resumo_contratos_texto))
+else:
+    st.markdown("- Coluna `Contract` não disponível.")
+
+st.subheader("3. Indicadores Comparativos (Cancelados vs. Retidos)")
+
+comparativos_site = []
 if tempo_cancelados is not None and tempo_retidos is not None:
-    st.markdown(
-        f"* **Tempo de Permanência (`Tenure in Months`):** Clientes que cancelaram permaneceram em média **{tempo_cancelados:.2f} meses**, enquanto os retidos têm média de **{tempo_retidos:.2f} meses** — indicando maior vulnerabilidade nos primeiros meses de relacionamento."
+    comparativos_site.append(
+        f"- **Tempo médio de casa:** **{tempo_cancelados:.2f} meses** (Churn) vs. **{tempo_retidos:.2f} meses** (Ativos)"
     )
-
 if mensalidade_cancelados is not None and mensalidade_retidos is not None:
-    st.markdown(
-        f"* **Impacto da Cobrança Mensal (`Monthly Charge`):** A mensalidade média entre quem saiu é de **{mensalidade_cancelados:.2f}**, superior à média de **{mensalidade_retidos:.2f}** observada entre quem permaneceu."
+    comparativos_site.append(
+        f"- **Mensalidade média:** **{mensalidade_cancelados:.2f}** (Churn) vs. **{mensalidade_retidos:.2f}** (Ativos)"
     )
-
 if satisfacao_cancelados is not None and satisfacao_retidos is not None:
-    st.markdown(
-        f"* **Índice de Satisfação (`Satisfaction Score`):** A nota média cai de **{satisfacao_retidos:.2f}** (clientes ativos) para **{satisfacao_cancelados:.2f}** entre os clientes que cancelaram."
+    comparativos_site.append(
+        f"- **Satisfação média:** **{satisfacao_cancelados:.2f}** (Churn) vs. **{satisfacao_retidos:.2f}** (Ativos)"
     )
 
-# ------------------------------------------------------------------------------
-# BLOCO 3: Recomendações Práticas de Retenção
-# ------------------------------------------------------------------------------
-st.subheader("3. Recomendações Estratégicas de Retenção")
+if comparativos_site:
+    st.markdown("\n".join(comparativos_site))
+else:
+    st.info("Colunas comparativas não disponíveis na base.")
+
+st.subheader("4. Principais Motivos de Cancelamento")
 
 st.markdown(
     f"""
-1. **Migração de Contratos Mensais ({contrato_critico}):** Criar incentivos de fidelização (descontos progressivos, bônus de dados ou benefícios na migração para planos de **One Year** e **Two Year**), atacando diretamente o segmento onde ocorre a maior taxa de evasão (**{taxa_contrato_critico:.2f}%**).
-2. **Acompanhamento nos Primeiros Meses (Onboarding):** Estruturar régua de relacionamento ativa nos primeiros **12 a 18 meses** de contrato, período crítico evidenciado pela diferença no tempo médio de casa.
-3. **Combate à Concorrência e Revisão de Ofertas:** Como **{top_categoria}** (*{top_motivo}*) lidera os cancelamentos, monitorar ofertas e condições de aparelhos/planos da concorrência para clientes de ticket mensal mais elevado.
-4. **Alerta Preventivo por Satisfação:** Acionar atendimento proativo de retenção sempre que a avaliação do cliente (`Satisfaction Score`) ficar abaixo de **3**, evitando que a insatisfação evolua para o cancelamento.
+- **Categoria líder:** **{top_categoria}** (**{qtd_top_categoria}** ocorrências)
+- **Motivo específico mais frequente:** **{top_motivo}** (**{qtd_top_motivo}** ocorrências)
+"""
+)
+
+# ------------------------------------------------------------------------------
+# BLOCO 3: Análise Específica — Motivo "Don't know" por Tipo de Contrato
+# ------------------------------------------------------------------------------
+st.subheader("5. Motivo 'Don't know' por Tipo de Contrato")
+
+if "Churn Reason" in df_cancelados.columns:
+    st.markdown(
+        f"""
+- **Total com motivo 'Don't know':** **{qtd_dk}** (**{pct_dk_sobre_churn:.2f}%** dos cancelamentos | **{pct_dk_sobre_base:.2f}%** da base)
+- **Contrato com maior concentração:** **{contrato_dk_lider}** (**{qtd_dk_lider}** ocorrências / **{pct_dk_contrato:.2f}%**)
+"""
+    )
+    if resumo_dk_contratos_texto:
+        st.markdown("\n".join(resumo_dk_contratos_texto))
+    st.markdown(
+        "- **Direcionamento:** **Não vale gastar energia pesada de aquisição** nesse recorte; focar em retenção de contratos mensais e melhoria do registro do motivo de saída."
+    )
+else:
+    st.info("Coluna `Churn Reason` não encontrada na base para análise do motivo 'Don't know'.")
+
+st.divider()
+
+# ------------------------------------------------------------------------------
+# BLOCO 4: Recomendações Práticas de Retenção
+# ------------------------------------------------------------------------------
+st.subheader("6. Recomendações de Negócio")
+
+st.markdown(
+    """
+- Incentivar a migração de clientes Month-to-Month para planos anuais ou bienais.
+- Reforçar ações de onboarding e retenção nos primeiros 18 meses de relacionamento.
+- Revisar ofertas comerciais e benefícios frente aos concorrentes para clientes de maior mensalidade.
+- Criar gatilho de retenção preventiva para clientes com Satisfaction Score <= 2.
 """
 )
 
 st.divider()
 
 # ------------------------------------------------------------------------------
-# BLOCO 4: Geração e Download do Relatório em Texto (.txt)
+# BLOCO 5: Geração e Download do Relatório em Texto (.txt)
 # ------------------------------------------------------------------------------
-st.subheader("4. Exportar Relatório em Texto (`.txt`)")
+st.subheader("7. Exportar Relatório em Texto (.txt)")
 
 analista = st.session_state.get("nome_salvo", "").strip() or "Não informado"
 data_geracao = datetime.now().strftime("%d/%m/%Y %H:%M")
@@ -196,7 +274,7 @@ linhas_relatorio = [
     "======================================================================",
     "DATAMELOS — RELATÓRIO EXECUTIVO DE ANÁLISE DE CHURN",
     "======================================================================",
-    f"Analista responsável: {analista}",
+    f"Analista responsável: DATAMELOS.co",
     f"Data/Hora de geração: {data_geracao}",
     "",
     "1. RESUMO GERAL DA BASE",
@@ -230,7 +308,13 @@ linhas_relatorio.extend(
         f"- Categoria líder: {top_categoria} ({qtd_top_categoria} ocorrências)",
         f"- Motivo específico mais frequente: {top_motivo} ({qtd_top_motivo} ocorrências)",
         "",
-        "5. RECOMENDAÇÕES DE NEGÓCIO",
+        "5. MOTIVO 'DON'T KNOW' POR TIPO DE CONTRATO",
+        f"- Total com motivo 'Don't know': {qtd_dk} ({pct_dk_sobre_churn:.2f}% dos cancelamentos | {pct_dk_sobre_base:.2f}% da base)",
+        f"- Contrato com maior concentração: {contrato_dk_lider} ({qtd_dk_lider} ocorrências / {pct_dk_contrato:.2f}%)",
+        *(resumo_dk_contratos_texto if resumo_dk_contratos_texto else []),
+        "- Direcionamento: Baixa prioridade para esforço pesado de aquisição nesse recorte; focar em retenção de contratos mensais e melhoria do registro do motivo de saída.",
+        "",
+        "6. RECOMENDAÇÕES DE NEGÓCIO",
         "- Incentivar a migração de clientes Month-to-Month para planos anuais ou bienais.",
         "- Reforçar ações de onboarding e retenção nos primeiros 18 meses de relacionamento.",
         "- Revisar ofertas comerciais e benefícios frente aos concorrentes para clientes de maior mensalidade.",
@@ -241,8 +325,9 @@ linhas_relatorio.extend(
 
 conteudo_txt = "\n".join(linhas_relatorio)
 
-with st.expander("Pré-visualizar conteúdo do arquivo .txt"):
-    st.code(conteudo_txt, language="text")
+##como o relatorio do site e o baixado é o mesmo, não faz-se necessário pré-exibir
+# with st.expander("Pré-visualizar conteúdo do arquivo .txt"):
+#     st.code(conteudo_txt, language="text")
 
 st.download_button(
     label="Baixar Relatório Executivo (.txt)",

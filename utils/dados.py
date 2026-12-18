@@ -40,29 +40,29 @@ def obter_dados(arquivo_upload=None) -> pd.DataFrame | None:
     inicializar_sessao()
 
     # --- INÍCIO DO BLOCO LOCAL ---
-    if CAMINHO_CSV.exists():
-        df = carregar_dados(CAMINHO_CSV)
-        st.session_state["df_telco"] = df
-        return df
-
-    st.error(f"Arquivo local não encontrado em: {CAMINHO_CSV}")
-    return None
+#    if CAMINHO_CSV.exists():
+#        df = carregar_dados(CAMINHO_CSV)
+#        st.session_state["df_telco"] = df
+#        return df
+#
+#    st.error(f"Arquivo local não encontrado em: {CAMINHO_CSV}")
+#    return None
 
 # ==========================================================================
 # USA ARQUIVO UPADO PELO USUÁRIO
 # ==========================================================================
-#  if arquivo_upload is not None:
-## Lê o CSV enviado pelo usuário no navegador e salva na sessão
-#      df_upado = pd.read_csv(arquivo_upload)
-#      st.session_state["df_telco"] = df_upado
-#      return df_upado
+    if arquivo_upload is not None:
+# Lê o CSV enviado pelo usuário no navegador e salva na sessão
+        df_upado = pd.read_csv(arquivo_upload)
+        st.session_state["df_telco"] = df_upado
+        return df_upado
     
-## Se o usuário já havia upado o arquivo antes e trocou de página, recupera da sessão
-#  if st.session_state.get("df_telco") is not None:
-#      return st.session_state["df_telco"]
+# Se o usuário já havia upado o arquivo antes e trocou de página, recupera da sessão
+    if st.session_state.get("df_telco") is not None:
+        return st.session_state["df_telco"]
     
-## Caso ainda não tenha upado nada nesta sessão
-#  return None
+# Caso ainda não tenha upado nada nesta sessão
+    return None
 
 
 def _salvar_nome_digitado() -> None:
@@ -97,13 +97,13 @@ def renderizar_sidebar() -> None:
             help="Selecione o arquivo telco.csv para carregar na sessão.",
         )
 
-        # BLOCO LOCAL: apenas informa o status do arquivo local
-        if CAMINHO_CSV.exists():
-            st.caption("Modo atual: usando `telco.csv` local.")
+        # # BLOCO LOCAL: apenas informa o status do arquivo local
+        # if CAMINHO_CSV.exists():
+        #     st.caption("Modo atual: usando `telco.csv` local.")
 
         # BLOCO UPLOAD: quando ativar o upload no obter_dados(),
         # descomente as linhas abaixo para processar o arquivo upado na sidebar:
-        # if arquivo_enviado is not None:
-        #     df = obter_dados(arquivo_enviado)
-        #     if df is not None:
-        #         st.success(f"Carregado: {len(df)} linhas.")
+        if arquivo_enviado is not None:
+            df = obter_dados(arquivo_enviado)
+            if df is not None:
+                st.success(f"Carregado: {len(df)} linhas.")

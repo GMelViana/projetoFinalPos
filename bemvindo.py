@@ -15,6 +15,12 @@ st.markdown(
     """
 )
 
+# Lembrete para o usuário preencher o nome e importar o arquivo na barra lateral
+st.info(
+    "**Como começar:** utilize a **barra lateral esquerda** para digitar o seu **nome** "
+    "(ele será exibido nas próximas páginas) e realizar ou conferir a **importação da base `telco.csv`**."
+)
+
 # Carrega os dados via obter_dados() (respeitando o bloco ativo em utils/dados.py)
 try:
     df = obter_dados()

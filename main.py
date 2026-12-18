@@ -13,7 +13,7 @@ st.set_page_config(
 renderizar_sidebar()
 
 # Define as páginas e os títulos exibidos na barra lateral
-pg_bem_vindo = st.Page("inicio.py", title="Bem-Vindo", default=True)
+pg_bem_vindo = st.Page("bemvindo.py", title="Bem-Vindo", default=True)
 pg_tabelas = st.Page("pages/01_tabelas.py", title="Tabelas")
 pg_graficos = st.Page("pages/02_graficos.py", title="Gráficos")
 pg_relatorio = st.Page("pages/03_relatorio.py", title="Relatório Executivo")

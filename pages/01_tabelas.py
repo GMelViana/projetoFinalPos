@@ -10,7 +10,7 @@ st.set_page_config(
 )
 
 # 3. Renderiza a barra lateral (nome na sessão + importação do arquivo)
-renderizar_sidebar()
+##renderizar_sidebar()
 
 # 4. Saudação obrigatória no início das páginas secundárias (após a página inicial)
 exibir_saudacao()
@@ -19,7 +19,7 @@ exibir_saudacao()
 ##st.title("Tabelas Estáticas — Churn e Análise da Base")
 st.title("Churn e Análise da Base")
 st.markdown(
-    "Todas as tabelas desta página são exibidas no **modo estático**"
+    "Todas as tabelas desta página são exibidas no **modo estático**."
 )
 
 # 6. Obtém a base de dados (local ou da sessão)
@@ -50,6 +50,7 @@ elif "Churn Label" in df_base.columns:
 st.subheader("1. Resumo Geral de Cancelamento (Churn)")
 
 # Verifica se 'Churn Label' existe; se não, deriva de 'Churn Value' (1 = Sim, 0 = Não)
+##'Churn Value' não existe na base disponibilizada
 if "Churn Label" in df_base.columns:
     coluna_churn = "Churn Label"
 elif "Churn Value" in df_base.columns:
@@ -157,7 +158,7 @@ else:
 # ------------------------------------------------------------------------------
 # TABELA 4: Amostra estática filtrada de registros (até 15 linhas)
 # ------------------------------------------------------------------------------
-st.subheader("4. Amostra Detalhada de Registros (Modo Estático)")
+st.subheader("4. Amostra Detalhada de Registros")
 
 colunas_cruciais = [
     "Customer ID",
